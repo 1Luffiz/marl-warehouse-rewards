@@ -1,4 +1,3 @@
-"""motion_measure.py – замер движения робота в Gazebo."""
 import json
 import math
 import sys
@@ -15,7 +14,7 @@ ACTS = [("вперёд быстро", 0.40, 0.0), ("вперёд медленн�
 class KinTest(Node):
     def __init__(self, robot="robot2"):
         super().__init__("motion_measure")
-        self.pose = None   # (x, y, yaw, t)
+        self.pose = None
         self.create_subscription(Odometry, f"/{robot}/odom", self.on_odom, 10)
         self.pub = self.create_publisher(Twist, f"/{robot}/cmd_vel", 10)
 
@@ -58,7 +57,7 @@ def main():
         mv, mw = node.run(v, w)
         print(f"{name:16s} команда v={v:.2f} w={w:+.1f}  измерено v={mv:.3f} w={mw:+.3f}")
         out.append(dict(name=name, v=ru(v, ".2f"), w=ru(w, ".1f"), mv=ru(mv, ".2f"), mw=ru(mw, ".2f")))
-    node.run(0.0, 0.0, 0.3)   # остановить робота
+    node.run(0.0, 0.0, 0.3)
     json.dump(out, open(sys.argv[1] if len(sys.argv) > 1 else "motion.json", "w"), ensure_ascii=False, indent=1)
     rclpy.shutdown()
 

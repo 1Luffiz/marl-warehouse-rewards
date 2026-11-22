@@ -1,5 +1,3 @@
-"""gen_world.py – генерация мира Gazebo (.sdf) из описания помещения layouts/<имя>.yaml."""
-
 import glob
 import os
 import shutil
@@ -14,11 +12,11 @@ def mat(r, g, b, a=1.0):
     return (f"<material><ambient>{r} {g} {b} {a}</ambient><diffuse>{r} {g} {b} {a}</diffuse>"
             f"<specular>0.1 0.1 0.1 1</specular></material>")
 
-C_RACK = mat(0.88, 0.62, 0.20)       # оранжевые полки
-C_UPRIGHT = mat(0.15, 0.30, 0.65)    # синие стойки
-C_BOX = mat(0.72, 0.55, 0.36)        # картонные коробки
+C_RACK = mat(0.88, 0.62, 0.20)
+C_UPRIGHT = mat(0.15, 0.30, 0.65)
+C_BOX = mat(0.72, 0.55, 0.36)
 C_BOX2 = mat(0.62, 0.46, 0.30)
-C_BASE = mat(0.35, 0.35, 0.38)       # основание
+C_BASE = mat(0.35, 0.35, 0.38)
 C_STEEL = mat(0.45, 0.55, 0.70)
 C_ARM = mat(0.90, 0.55, 0.10)
 C_DARK = mat(0.12, 0.12, 0.12)
@@ -40,7 +38,6 @@ def collision_box(sx, sy, sz):
             f'<geometry><box><size>{sx:.3f} {sy:.3f} {sz:.3f}</size></box></geometry></collision>')
 
 def rack(w, h):
-    """Стеллаж: сплошной нижний ярус с коробками, стойки, 3 полки, коробки."""
     H = 2.0
     v = [box_visual("base", 0, 0, 0.175, w, h, 0.35, C_BOX2)]
     long_x = w >= h
@@ -54,7 +51,7 @@ def rack(w, h):
         v.append(box_visual(f"shelf{k}", 0, 0, z, w, h, 0.04, C_RACK))
         n = int(L / 0.55)
         for j in range(n):
-            if (j * 7 + k * 3) % 5 == 0:          # часть мест пустует
+            if (j * 7 + k * 3) % 5 == 0:
                 continue
             s = 0.38 if (j + k) % 2 else 0.30
             c = (j + 0.5) * L / n - L / 2
@@ -64,7 +61,6 @@ def rack(w, h):
     return "".join(v), collision_box(w, h, H)
 
 def workstation(w, h):
-    """Рабочее место: тумба + манипулятор + ящик для деталей."""
     T = 0.8
     v = [box_visual("cabinet", 0, 0, T / 2, w, h, T, C_STEEL),
          box_visual("top", 0, 0, T + 0.015, w + 0.04, h + 0.04, 0.03, C_DARK),
@@ -77,7 +73,6 @@ def workstation(w, h):
     return "".join(v), collision_box(w, h, T)
 
 def conveyor(w, h):
-    """Стол упаковки: сплошное основание, лента, бортики, коробки на ленте."""
     T = 0.75
     long_x = w >= h
     v = [box_visual("base", 0, 0, T / 2, w, h, T, C_BASE),
@@ -94,7 +89,6 @@ def conveyor(w, h):
     return "".join(v), collision_box(w, h, T)
 
 def pallet(w, h):
-    """Деревянная паллета с коробками (коробки на всю площадь – для лидара)."""
     v = [box_visual("pallet", 0, 0, 0.07, w, h, 0.14, C_WOOD)]
     nx, ny = 2, 2
     for i in range(nx):
@@ -156,7 +150,6 @@ def build_world(layout):
       </link>
     </model>
 """)
-    # Стены
     walls = [("north", 0, hy + t / 2, Lx + 2 * t, t), ("south", 0, -hy - t / 2, Lx + 2 * t, t),
              ("east", hx + t / 2, 0, t, Ly), ("west", -hx - t / 2, 0, t, Ly)]
     out.append('    <model name="walls"><static>true</static><link name="link">\n')
@@ -166,7 +159,6 @@ def build_world(layout):
         out.append("      " + box_visual(f"{n}_v", x, y, wall_h / 2, sx, sy, wall_h, C_WALL) + "\n")
     out.append("    </link></model>\n")
 
-    # Цилиндры
     for k, (x, y, r) in enumerate(layout.get("circles") or []):
         out.append(f"""    <model name="pillar_{k + 1}"><static>true</static><pose>{x} {y} 0.25 0 0 0</pose><link name="link">
       <collision name="c"><geometry><cylinder><radius>{r}</radius><length>0.5</length></cylinder></geometry></collision>
@@ -174,7 +166,6 @@ def build_world(layout):
     </link></model>
 """)
 
-    # Прямоугольные препятствия
     counters = {}
     for cx, cy, w, h, *rest in layout.get("rects") or []:
         kind = rest[0] if rest else "box"
@@ -183,7 +174,6 @@ def build_world(layout):
         out.append(f'    <model name="{kind}_{counters[kind]}"><static>true</static>'
                    f'<pose>{cx} {cy} 0 0 0 0</pose><link name="link">{col}{vis}</link></model>\n')
 
-    # Разметка станций комплектации на полу
     st = layout.get("stations") or []
     if st:
         out.append('    <model name="floor_marking"><static>true</static><link name="link">\n')
@@ -198,7 +188,6 @@ def build_world(layout):
     return "".join(out)
 
 def write_scenarios(name, seeds=(100, 101, 102)):
-    """Тестовые сценарии для Gazebo: стартовые позы и заказы из обучающей среды."""
     sys.path.insert(0, HERE)
     import numpy as np
     from marl_nav_env import MARLNavEnv

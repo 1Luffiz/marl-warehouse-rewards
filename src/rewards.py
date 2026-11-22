@@ -1,5 +1,3 @@
-"""rewards.py – методы формирования вознаграждения для распределения вклада."""
-
 import numpy as np
 
 REWARD_MODES = ("global", "individual", "difference")
@@ -17,11 +15,9 @@ class RewardShaper:
         self.D_prev = None
 
     def reset(self, D):
-        """Вызывается в начале эпизода: запоминает начальные расстояния D (N, M)."""
         self.D_prev = D.copy()
 
     def _G(self, D_prev, D, E, col, mask):
-        """Командная функция качества для подмножества роботов mask."""
         phi_prev = D_prev[mask].min(axis=0).sum()
         phi = D[mask].min(axis=0).sum()
         success = float(np.all(E[mask].min(axis=0) < self.cover_radius))
@@ -29,7 +25,6 @@ class RewardShaper:
         return g, success
 
     def compute(self, D, collided, E=None):
-        """Награды роботов выбранным способом."""
         E = D if E is None else E
         n = D.shape[0]
         D_prev = self.D_prev if self.D_prev is not None else D
@@ -43,7 +38,7 @@ class RewardShaper:
         elif self.mode == "individual":
             r = self.k_prog * (D_prev.min(axis=1) - D.min(axis=1)) - self.k_col * col
 
-        else:  # difference
+        else:
             r = np.empty(n)
             for i in range(n):
                 mask = full.copy()

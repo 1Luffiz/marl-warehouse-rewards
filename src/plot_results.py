@@ -1,5 +1,3 @@
-"""plot_results.py – кривые обучения и скорость сходимости."""
-
 import argparse
 import glob
 import re
@@ -16,7 +14,7 @@ RUN_RE = re.compile(r"^(ippo|mappo)_(global|individual|difference)_s\d+$")
 METHODS = ["global", "individual", "difference"]
 METHOD_RU = {"global": "глобальное", "individual": "индивидуальное", "difference": "difference reward"}
 COLORS = {"global": "#1f77b4", "individual": "#d62728", "difference": "#2ca02c"}
-SMOOTH = 15          # окно сглаживания, обновлений
+SMOOTH = 15
 GRID = np.linspace(0, 1, 200)
 LAYOUT = "warehouse"
 
@@ -34,7 +32,6 @@ def load_runs():
     return runs
 
 def aggregate(dfs, col):
-    """Сглаживание + интерполяция на общую сетку шагов + mean/std по seed."""
     max_steps = min(df.env_steps.max() for df in dfs)
     x = GRID * max_steps
     ys = []

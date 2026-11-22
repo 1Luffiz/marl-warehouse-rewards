@@ -1,5 +1,3 @@
-"""marl_nav_env.py – мультиагентная среда навигации группы роботов."""
-
 import functools
 import numpy as np
 from gymnasium import spaces
@@ -9,7 +7,7 @@ from fast_backend import FastBackend, ACTIONS
 from geo import GeoField
 from rewards import RewardShaper
 
-_GEO_CACHE = {}   # поля кратчайших путей по станциям – считаются один раз на помещение
+_GEO_CACHE = {}
 
 class MARLNavEnv(ParallelEnv):
     metadata = {"name": "marl_nav_v0", "render_modes": ["rgb_array"]}
@@ -64,7 +62,6 @@ class MARLNavEnv(ParallelEnv):
         self.t = 0
         self.goals = self.sim.sample_goals(self.n, self.rng, self.min_goal_sep)
         self.sim.reset(self.rng, goals=self.goals)
-        # Явно заданный сценарий: options={"robots": [[x, y, yaw], ...], "goals": [[x, y], ...]}
         if options and "robots" in options:
             r = np.asarray(options["robots"], dtype=np.float64)
             self.sim.pos, self.sim.theta = r[:, :2].copy(), r[:, 2].copy()
@@ -100,7 +97,6 @@ class MARLNavEnv(ParallelEnv):
         return obs, rewards, terms, truncs, infos
 
     def _fields_for(self, goals):
-        """Поля кратчайших путей для целей: берутся из кэша станций или считаются."""
         out = []
         for g in goals:
             d = np.linalg.norm(self.sim.stations - g, axis=1)
@@ -110,7 +106,6 @@ class MARLNavEnv(ParallelEnv):
         return np.stack(out)
 
     def _update_distances(self):
-        """Пересчитывает расстояния роботов до станций."""
         diff = self.goals[None, :, :] - self.sim.pos[:, None, :]
         self._E = np.linalg.norm(diff, axis=2)
         if self.use_geo:
@@ -120,7 +115,6 @@ class MARLNavEnv(ParallelEnv):
             self._dir = diff / np.maximum(self._E[..., None], 1e-6)
 
     def _goal_features(self):
-        """(N, M*3): (длина пути / масштаб, cos a, sin a) в СК робота, по возрастанию длины пути."""
         c = np.cos(self.sim.theta)[:, None]
         s = np.sin(self.sim.theta)[:, None]
         dx, dy = self._dir[..., 0], self._dir[..., 1]
@@ -133,14 +127,12 @@ class MARLNavEnv(ParallelEnv):
         return np.stack([D / self.sim.size, lx, ly], axis=2).reshape(self.n, -1)
 
     def _to_local(self, i, pts):
-        """Переводит точки в систему координат робота i."""
         d = pts - self.sim.pos[i]
         c, s = np.cos(self.sim.theta[i]), np.sin(self.sim.theta[i])
         return np.stack([c * d[:, 0] + s * d[:, 1],
                          -s * d[:, 0] + c * d[:, 1]], axis=1)
 
     def _rel_sorted(self, pts):
-        """pts: (N, K, 2) точки для каждого робота в мировых координатах."""
         d = pts - self.sim.pos[:, None, :]
         c = np.cos(self.sim.theta)[:, None]
         s = np.sin(self.sim.theta)[:, None]
@@ -159,7 +151,7 @@ class MARLNavEnv(ParallelEnv):
         n = self.n
         scans = self.sim.lidar() / self.sim.lidar_range
         others_idx = np.array([[j for j in range(n) if j != i] for i in range(n)], dtype=int).reshape(n, n - 1)
-        others = self.sim.pos[others_idx]                      # (N, N-1, 2)
+        others = self.sim.pos[others_idx]
         obs = np.concatenate([
             self.sim.vel / np.array([0.4, 1.5]),
             self.sim.pos / self.sim.half_xy,
@@ -171,7 +163,6 @@ class MARLNavEnv(ParallelEnv):
         return {a: obs[i] for i, a in enumerate(self.possible_agents)}
 
     def state(self):
-        """Глобальное состояние для централизованного критика."""
         s = np.concatenate([
             (self.sim.pos / self.sim.half_xy).ravel(),
             np.cos(self.sim.theta), np.sin(self.sim.theta),
@@ -182,7 +173,6 @@ class MARLNavEnv(ParallelEnv):
         return s
 
     def render(self, ax=None, show_lidar=True, show_trajectory=True):
-        """Рисует помещение и роботов. Если ax не передан – возвращает RGB-массив."""
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
@@ -223,7 +213,7 @@ class MARLNavEnv(ParallelEnv):
     def close(self):
         pass
 
-KIND_STYLE = {   # цвет заливки и подпись для типов препятствий
+KIND_STYLE = {
     "rack":        ("#e0a84a", "стеллаж"),
     "workstation": ("#7a9cc6", "рабочее место"),
     "conveyor":    ("#a8a8a8", "стол упаковки"),
@@ -232,7 +222,6 @@ KIND_STYLE = {   # цвет заливки и подпись для типов �
 }
 
 def draw_layout(ax, sim, goals=None, cover_radius=0.3, robot_pos=None, ticks=True):
-    """Рисует помещение: стены, препятствия, станции и активные цели (заказы)."""
     from matplotlib.patches import Circle, Rectangle
     hx, hy = sim.half_xy
     ax.add_patch(Rectangle((-hx, -hy), 2 * hx, 2 * hy, facecolor="#f4f4f4",

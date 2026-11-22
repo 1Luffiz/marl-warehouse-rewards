@@ -1,5 +1,3 @@
-"""marl_3robots.launch.py – запуск склада в Gazebo с тремя роботами."""
-
 import os
 from string import Template
 
@@ -72,7 +70,6 @@ def launch_setup(context, *args, **kwargs):
         ),
     ]
 
-    # Роботы
     for i, (x, y, yaw) in enumerate(scen["robots"]):
         name = f"robot{i + 1}"
         flag = 1 << (i + 1)
@@ -84,7 +81,6 @@ def launch_setup(context, *args, **kwargs):
             arguments=["-world", world_name, "-name", name, "-string", sdf,
                        "-x", str(x), "-y", str(y), "-z", "0.0", "-Y", str(yaw)]))
 
-    # Маркеры заказов на станциях (только визуальные, без столкновений)
     for j, (gx, gy) in enumerate(scen["goals"]):
         name = f"goal{j + 1}"
         actions.append(Node(
@@ -93,7 +89,6 @@ def launch_setup(context, *args, **kwargs):
                        "-string", GOAL_SDF.format(name=name),
                        "-x", str(gx), "-y", str(gy), "-z", "0.0"]))
 
-    # Узел с обученной моделью – стартует после появления роботов
     if use_policy:
         actions.append(TimerAction(period=8.0, actions=[Node(
             package="marl_gazebo", executable="policy_node", name="marl_policy",

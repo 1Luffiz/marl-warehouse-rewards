@@ -1,5 +1,3 @@
-"""watch.py – анимация группы роботов в быстром симуляторе."""
-
 import argparse
 import os
 
@@ -8,7 +6,7 @@ import torch
 import matplotlib
 
 from marl_nav_env import MARLNavEnv, draw_layout
-from evaluate import load_actor, select_actions   # (evaluate включает Agg – ниже переключаемся)
+from evaluate import load_actor, select_actions
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 COLORS = ["#1f77b4", "#d62728", "#2ca02c"]
@@ -29,7 +27,7 @@ def main():
     from matplotlib.patches import Circle
     if not (args.gif or args.frames):
         try:
-            plt.switch_backend("TkAgg")       # окно с анимацией (через WSLg)
+            plt.switch_backend("TkAgg")
         except Exception as e:
             print(f"Не удалось открыть окно ({e}).")
             print("Установи: sudo apt install python3-tk   или сохрани кадры: python watch.py --frames 4")
@@ -44,7 +42,6 @@ def main():
         actor = load_actor(run_dir)
     rng = np.random.default_rng(0)
 
-    # Запуск эпизодов и запись кадров
     frames = []
     for ep in range(args.episodes):
         env = MARLNavEnv(layout=args.layout)
@@ -66,7 +63,7 @@ def main():
         print(f"эпизод {ep + 1}: "
               f"{'все заказы обслужены' if res['success'] else 'обслужено ' + str(res['goals_covered']) + '/3'}"
               f" за {env.t * 0.1:.1f} с")
-        for _ in range(10):                       # пауза на последнем кадре
+        for _ in range(10):
             frames.append(frames[-1])
 
     sim = env.sim

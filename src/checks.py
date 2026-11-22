@@ -1,4 +1,3 @@
-"""checks.py – проверки корректности быстрой среды (без обучения)."""
 import argparse
 import os
 import sys
@@ -14,7 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NODE_DIR = os.path.join(HERE, "..", "gazebo_ws", "src", "marl_gazebo", "marl_gazebo")
 
 def lidar_march(sim, step=0.002):
-    """Эталон: луч продвигается шагами step, пока не попадёт в препятствие."""
     out = np.zeros((sim.n, sim.n_beams))
     for i in range(sim.n):
         others = np.delete(sim.pos, i, axis=0)
@@ -47,11 +45,11 @@ def check_guidance(n_episodes=100):
         obs, _ = env.reset(seed=1000 + s)
         while env.agents:
             o = obs["robot_0"]
-            a = np.arctan2(o[8], o[7])           # направление на ориентир в СК робота
+            a = np.arctan2(o[8], o[7])
             if abs(a) > 0.5:
-                act = 5 if a > 0 else 6          # разворот на месте
+                act = 5 if a > 0 else 6
             elif abs(a) > 0.15:
-                act = 3 if a > 0 else 4          # дуга
+                act = 3 if a > 0 else 4
             else:
                 act = 1 if o[6] * env.sim.size > 0.5 else 2
             obs, _, term, _, info = env.step({"robot_0": act})
@@ -78,7 +76,7 @@ def check_actor(run_dir):
 
 def check_node_obs(n_episodes=10):
     for m in ("rclpy", "rclpy.node", "geometry_msgs", "geometry_msgs.msg", "nav_msgs", "nav_msgs.msg",
-              "sensor_msgs", "sensor_msgs.msg"):          # заглушки: ROS 2 для расчёта наблюдений не нужен
+              "sensor_msgs", "sensor_msgs.msg"):
         sys.modules.setdefault(m, types.ModuleType(m))
     sys.modules["rclpy.node"].Node = object
     sys.modules["geometry_msgs.msg"].Twist = object

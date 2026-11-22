@@ -1,5 +1,3 @@
-"""compare_gazebo.py – сравнение траекторий модели в быстром симуляторе и Gazebo."""
-
 import argparse
 
 import glob

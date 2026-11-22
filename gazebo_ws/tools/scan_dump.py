@@ -1,4 +1,3 @@
-"""scan_dump.py – снимок лидаров трёх роботов в Gazebo для сравнения с быстрым симулятором."""
 import json
 import sys
 import time

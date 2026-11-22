@@ -1,5 +1,3 @@
-"""evaluate.py – оценка обученных моделей на фиксированном наборе тестовых эпизодов."""
-
 import argparse
 
 import glob
@@ -43,7 +41,6 @@ def load_actor(run_dir):
 DETERMINISTIC = False
 
 def select_actions(actor, o, gen):
-    """Действия группы: из распределения политики (gen – генератор с фиксированным seed) или argmax."""
     with torch.no_grad():
         logits = actor.net(o)
         if DETERMINISTIC:
@@ -80,7 +77,6 @@ def evaluate_run(run_dir):
                 distinct=df.distinct.mean(), crowding=df.crowding.mean())
 
 def pick_scenario(algo, seed=0, max_tries=300):
-    """Ищет тестовый сценарий, наглядно показывающий разницу методов."""
     dirs = {m: os.path.join(logs_dir(), f"{algo}_{m}_s{seed}") for m in ("individual", "difference")}
     if not all(os.path.exists(os.path.join(d, "model.pt")) for d in dirs.values()):
         return TEST_SEED0
@@ -93,7 +89,6 @@ def pick_scenario(algo, seed=0, max_tries=300):
     return TEST_SEED0
 
 def plot_trajectories(algo, seed=0):
-    """Траектории роботов для трёх методов в одном и том же сценарии."""
     scen_seed = pick_scenario(algo, seed)
     fig, axs = plt.subplots(1, 3, figsize=(18, 5.8), dpi=120)
     for ax, method in zip(axs, ["global", "individual", "difference"]):

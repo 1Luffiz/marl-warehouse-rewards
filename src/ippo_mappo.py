@@ -1,5 +1,3 @@
-"""ippo_mappo.py – обучение группы роботов алгоритмами IPPO и MAPPO."""
-
 import argparse
 import csv
 import os
@@ -14,7 +12,6 @@ from marl_nav_env import MARLNavEnv
 
 LOG_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logs")
 
-# Нейросети
 def mlp(inp, out, hidden=128):
     return nn.Sequential(
         nn.Linear(inp, hidden), nn.Tanh(),
@@ -39,7 +36,6 @@ class Critic(nn.Module):
         return self.net(x).squeeze(-1)
 
 class RewardScaler:
-    """Нормирует награду на скользящее стандартное отклонение дохода."""
 
     def __init__(self, shape, gamma):
         self.gamma = gamma
@@ -64,7 +60,6 @@ class RewardScaler:
         return np.sqrt(self.var + 1e-8)
 
 def critic_input(algo, obs, state, n_agents):
-    """Вход критика: наблюдение робота в IPPO, общее состояние в MAPPO."""
     if algo == "ippo":
         return obs
     E = obs.shape[0]
@@ -131,7 +126,7 @@ def main():
     n_updates = args.steps // (T * E)
 
     ep_team, ep_own, ep_len, ep_col = (np.zeros(E) for _ in range(4))
-    window = []   # последние эпизоды для статистики
+    window = []
 
     fields = ["update", "env_steps", "episodes", "team_return", "own_return",
               "success_rate", "goals_covered", "collisions", "ep_len",
@@ -145,7 +140,7 @@ def main():
     total_eps = 0
 
     for upd in range(1, n_updates + 1):
-        for g in opt.param_groups:                       # линейное снижение lr
+        for g in opt.param_groups:
             g["lr"] = args.lr * (1.0 - (upd - 1) / n_updates)
 
         b_obs = np.zeros((T, E, N, obs_dim), dtype=np.float32)
@@ -156,7 +151,6 @@ def main():
         b_rew = np.zeros((T, E, N), dtype=np.float32)
         b_done = np.zeros((T, E), dtype=np.float32)
 
-        # сбор опыта
         for t in range(T):
             cin = critic_input(args.algo, obs, state, N)
             with torch.no_grad():
@@ -171,7 +165,7 @@ def main():
 
             rew = np.zeros((E, N))
             done = np.zeros(E, dtype=bool)
-            boot = {}                                    # бутстрэп при обрыве по времени
+            boot = {}
             for k, env in enumerate(envs):
                 o, r, term, trunc, info = env.step(
                     {a: int(act_np[k, i]) for i, a in enumerate(agents)})
@@ -203,7 +197,6 @@ def main():
                 rew_s[k] += args.gamma * v_last
             b_rew[t], b_done[t] = rew_s, done
 
-        # GAE
         with torch.no_grad():
             next_val = critic(torch.as_tensor(critic_input(args.algo, obs, state, N))).numpy()
         adv = np.zeros((T, E, N), dtype=np.float32)
@@ -216,7 +209,6 @@ def main():
             adv[t] = last
         ret = adv + b_val
 
-        # обновление PPO
         B = T * E * N
         f_obs = torch.as_tensor(b_obs.reshape(B, obs_dim))
         f_cin = torch.as_tensor(b_cin.reshape(B, c_dim))
@@ -246,7 +238,6 @@ def main():
                 opt.step()
                 pi_l, v_l, ent_l = pi_loss.item(), v_loss.item(), ent.item()
 
-        # логирование
         recent = window[-50:]
         if recent:
             arr = np.array(recent)
@@ -270,7 +261,6 @@ def main():
     torch.save({"actor": actor.state_dict(), "critic": critic.state_dict(),
                 "args": vars(args), "obs_dim": obs_dim, "n_actions": n_act},
                os.path.join(run_dir, "model.pt"))
-    # Веса актора в формате NumPy – для узла ROS 2 в Gazebo (без PyTorch)
     lin = [m for m in actor.net if isinstance(m, nn.Linear)]
     np.savez(os.path.join(run_dir, "actor.npz"),
              **{f"W{k}": l.weight.detach().numpy() for k, l in enumerate(lin)},

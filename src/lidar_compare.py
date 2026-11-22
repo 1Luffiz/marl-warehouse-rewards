@@ -1,4 +1,3 @@
-"""lidar_compare.py – сравнение лидара Gazebo с быстрым симулятором."""
 import os
 import sys
 

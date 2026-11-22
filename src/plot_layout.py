@@ -1,5 +1,3 @@
-"""plot_layout.py – рисунки плана склада и поля путей."""
-
 import argparse
 import os
 
@@ -24,7 +22,6 @@ def main():
     os.makedirs(out, exist_ok=True)
     sim = FastBackend(layout=args.layout)
 
-    # --- план ---
     fig, ax = plt.subplots(figsize=(9, 7.4), dpi=130)
     draw_layout(ax, sim)
     for k, (x, y) in enumerate(sim.stations):
@@ -40,7 +37,6 @@ def main():
     plt.close(fig)
     print("Рисунок:", os.path.abspath(os.path.join(out, "layout_plan.png")))
 
-    # --- поле кратчайших путей ---
     if not len(sim.stations):
         return
     geo = GeoField(sim.half_xy, sim.rects, sim.obstacles)

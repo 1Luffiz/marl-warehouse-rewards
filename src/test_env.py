@@ -1,5 +1,3 @@
-"""test_env.py – проверка среды MARLNavEnv."""
-
 import os
 import time
 import numpy as np
